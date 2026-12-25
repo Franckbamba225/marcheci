@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MarchéCI - Espace Commerçant</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: Arial, sans-serif; }
+    body { background: #f5f5f5; padding-bottom: 40px; }
+    .header {
+      background: #f68b1e; color: white; padding: 14px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .header h1 { font-size: 18px; }
+    .header a { color: white; text-decoration: none; font-size: 14px; }
+    .container { padding: 12px; }
+    .card {
+      background: white; border-radius: 8px; padding: 14px;
+      margin-bottom: 12px; box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+    }
+    label { display: block; font-size: 13px; color: #444; margin-top: 10px; margin-bottom: 4px; font-weight: 600; }
+    input, textarea, select {
+      width: 100%; padding: 10px; border: 1px solid #ddd;
+      border-radius: 6px; font-size: 14px; outline: none;
+    }
+    textarea { min-height: 60px; resize: vertical; }
+    button {
+      background: #f68b1e; color: white; border: none;
+      padding: 12px; border-radius: 6px; font-size: 15px;
+      font-weight: 600; width: 100%; margin-top: 12px; cursor: pointer;
+    }
+    button:disabled { background: #ccc; }
+    .btn-danger { background: #dc3545; margin-top: 6px; padding: 8px; font-size: 13px; }
+    .btn-edit { background: #28a745; margin-top: 6px; padding: 8px; font-size: 13px; }
+    .btn-admin { background: #25D366; margin-top: 12px; padding: 12px; font-size: 14px; }
+    .btn-groupe { background: #128C7E; margin-top: 8px; padding: 12px; font-size: 14px; }
+    h2 { font-size: 16px; color: #333; margin: 16px 0 8px; }
+    .article-item {
+      background: white; border-radius: 8px; padding: 10px;
+      margin-bottom: 8px; display: flex; gap: 10px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.06);
+    }
+    .article-item img {
+      width: 70px; height: 70px; object-fit: cover; border-radius: 6px; background: #eee;
+    }
+    .article-item .details { flex: 1; }
+    .article-item .nom { font-weight: 600; font-size: 14px; }
+    .article-item .prix { color: #f68b1e; font-weight: bold; margin: 4px 0; }
+    .hidden { display: none; }
+    #message { text-align: center; padding: 10px; border-radius: 6px; margin-bottom: 10px; font-size: 14px; }
+    .msg-ok { background: #d4edda; color: #155724; }
+    .msg-err { background: #f8d7da; color: #721c24; }
+  </style>
+</head>
+<body>
+
+  <div id="hors-ligne" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:#dc3545;color:white;z-index:9999;text-align:center;padding:40px 20px;">
+    <h1 style="font-size:60px;margin-bottom:20px;">📡</h1>
+    <h2>Pas de connexion Internet</h2>
+    <p style="margin-top:15px;">Cette application nécessite une connexion Internet pour fonctionner.</p>
+    <p style="margin-top:10px;font-size:13px;">Vérifiez votre connexion et réessayez.</p>
+  </div>
+
+  <div class="header">
+    <h1>🏪 Espace Commerçant</h1>
+    <a href="index.html">← Accueil</a>
+  </div>
+
+  <div class="container">
+
+    <div id="message" class="hidden"></div>
+
+    <div id="section-boutique" class="card">
+      <h2>1. Créer ma boutique</h2>
+      <p style="font-size:13px;color:#666;margin-bottom:10px;">Créez votre boutique pour vendre vos articles sur MarchéCI.</p>
+      <label>Nom de la boutique *</label>
+      <input id="nomBoutique" placeholder="Ex: Chez Maman Awa">
+      <label>Numéro WhatsApp *</label>
+      <input id="whatsapp" placeholder="Ex: +2250700000000" type="tel">
+      <label>Ville</label>
+      <input id="ville" placeholder="Ex: Abidjan">
+      <button id="btnCreerBoutique">Créer ma boutique</button>
+    </div>
+
+    <div id="section-publier" class="card hidden">
+      <h2>2. Publier un article</h2>
+      <label>Nom de l'article *</label>
+      <input id="nomArticle" placeholder="Ex: Pagne Wax">
+
+      <label>Catégorie *</label>
+      <select id="categorie">
+        <option value="">-- Choisir une catégorie --</option>
+        <option value="mode">👗 Mode</option>
+        <option value="alimentation">🍎 Alimentation</option>
+        <option value="electronique">📱 Électronique</option>
+        <option value="beaute">💄 Beauté</option>
+        <option value="maison">🏠 Maison</option>
+        <option value="autre">📦 Autre</option>
+      </select>
+
+      <label>Description</label>
+      <textarea id="description" placeholder="Décrivez votre article..."></textarea>
+      <label>Prix en FCFA *</label>
+      <input id="prix" type="number" placeholder="Ex: 5000">
+      <label>Photo * (prenez une photo de votre article)</label>
+      <input id="photo" type="file" accept="image/*" capture="environment">
+      <p style="font-size:12px;color:#888;margin-top:6px;">✨ Votre photo sera automatiquement embellie par MarchéCI.</p>
+      <button id="btnPublier">📸 Publier l'article</button>
+    </div>
+
+    <div id="section-liste" class="hidden">
+      <h2>📋 Mes articles publiés</h2>
+      <div id="mesArticles"></div>
+
+      <div class="card" style="margin-top:20px;">
+        <h2>💬 Restons en contact</h2>
+        <p style="font-size:13px;color:#666;margin-bottom:6px;">Rejoignez le groupe des vendeurs MarchéCI pour recevoir les conseils et les annonces.</p>
+        <a href="https://chat.whatsapp.com/CAIzClvt7e91bniVTDheOd?s=cl&p=a&iam=2" target="_blank" style="text-decoration:none;">
+          <button class="btn-groupe">👥 Rejoindre le groupe des vendeurs</button>
+        </a>
+        <a href="https://wa.me/2250507974326?text=Bonjour%20Admin%20March%C3%A9CI%2C%20j%27ai%20besoin%20d%27aide%20pour%20ma%20boutique." target="_blank" style="text-decoration:none;">
+          <button class="btn-admin">💬 Contacter l'administrateur</button>
+        </a>
+      </div>
+
+      <div id="zone-suppression" style="margin-top:30px;padding:15px;text-align:center;">
+        <p style="color:#999;font-size:13px;margin-bottom:10px;">Zone dangereuse</p>
+        <button id="btnSupprimerBoutique" style="background:#dc3545;">
+          🗑️ Supprimer ma boutique
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    function verifierConnexion() {
+      const el = document.getElementById("hors-ligne");
+      if (!navigator.onLine) { el.style.display = "block"; } else { el.style.display = "none"; }
+    }
+    window.addEventListener("online", verifierConnexion);
+    window.addEventListener("offline", verifierConnexion);
+    verifierConnexion();
+  </script>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-app.js";
+    import { getFirestore, collection, addDoc, getDocs, query, where, updateDoc, deleteDoc, doc } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore.js";
+    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-auth.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCzPpxaZv4ZcTMT4LAwKtaNXauWyYhzo-I",
+      authDomain: "marcheci.firebaseapp.com",
+      projectId: "marcheci",
+      storageBucket: "marcheci.firebasestorage.app",
+      messagingSenderId: "277640490810",
+      appId: "1:277640490810:web:6a0a7742330011c82faa03"
+    };
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const auth = getAuth(app);
+
+    function afficherMessage(texte, ok = true) {
+      const el = document.getElementById("message");
+      el.textContent = texte;
+      el.className = ok ? "msg-ok" : "msg-err";
+      el.classList.remove("hidden");
+      setTimeout(() => el.classList.add("hidden"), 4000);
+    }
+
+    let vendeurId = localStorage.getItem("vendeurId");
+    let vendeurNom = localStorage.getItem("vendeurNom");
+    let vendeurWhatsapp = localStorage.getItem("vendeurWhatsapp");
+
+    async function connecterAnonymement() {
+      try {
+        if (!auth.currentUser) {
+          await signInAnonymously(auth);
+        }
+      } catch (e) {
+        console.error("Erreur connexion anonyme :", e);
+      }
+    }
+
+    async function afficherBoutique() {
+      await connecterAnonymement();
+      if (vendeurId) {
+        document.getElementById("section-boutique").classList.add("hidden");
+        document.getElementById("section-publier").classList.remove("hidden");
+        document.getElementById("section-liste").classList.remove("hidden");
+        chargerMesArticles();
+      }
+    }
+
+    document.getElementById("btnCreerBoutique").addEventListener("click", async () => {
+      const nom = document.getElementById("nomBoutique").value.trim();
+      const wa = document.getElementById("whatsapp").value.trim();
+      const ville = document.getElementById("ville").value.trim();
+      if (!nom || !wa) { afficherMessage("Veuillez remplir le nom et le WhatsApp", false); return; }
+      try {
+        await connecterAnonymement();
+        const ref = await addDoc(collection(db, "vendeurs"), {
+          nom, whatsapp: wa, ville,
+          uid: auth.currentUser ? auth.currentUser.uid : null,
+          dateCreation: new Date().toISOString()
+        });
+        vendeurId = ref.id; vendeurNom = nom; vendeurWhatsapp = wa;
+        localStorage.setItem("vendeurId", vendeurId);
+        localStorage.setItem("vendeurNom", vendeurNom);
+        localStorage.setItem("vendeurWhatsapp", vendeurWhatsapp);
+        afficherMessage("✅ Boutique créée !");
+        afficherBoutique();
+      } catch (e) {
+        afficherMessage("Erreur: " + e.message, false);
+      }
+    });
+
+    function photoEnBase64(fichier) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(fichier);
+      });
+    }
+
+    async function embellirPhoto(base64, maxWidth = 1000) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          const ratio = Math.min(maxWidth / img.width, 1);
+          canvas.width = Math.round(img.width * ratio);
+          canvas.height = Math.round(img.height * ratio);
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+          const tempCanvas = document.createElement("canvas");
+          tempCanvas.width = canvas.width;
+          tempCanvas.height = canvas.height;
+          const tctx = tempCanvas.getContext("2d");
+          tctx.filter = "brightness(1.15) contrast(1.20) saturate(1.25)";
+          tctx.drawImage(canvas, 0, 0);
+
+          const imageData = tctx.getImageData(0, 0, tempCanvas.width, tempCanvas.height);
+          const data = imageData.data;
+          const w = tempCanvas.width;
+          const h = tempCanvas.height;
+          const copy = new Uint8ClampedArray(data);
+          const kernel = [0, -1, 0, -1, 5, -1, 0, -1, 0];
+          const factor = 0.3;
+          for (let y = 1; y < h - 1; y++) {
+            for (let x = 1; x < w - 1; x++) {
+              const idx = (y * w + x) * 4;
+              for (let c = 0; c < 3; c++) {
+                let val = 0;
+                for (let ky = -1; ky <= 1; ky++) {
+                  for (let kx = -1; kx <= 1; kx++) {
+                    const p = ((y + ky) * w + (x + kx)) * 4 + c;
+                    val += copy[p] * kernel[(ky + 1) * 3 + (kx + 1)];
+                  }
+                }
+                data[idx + c] = copy[idx + c] * (1 - factor) + val * factor;
+              }
+            }
+          }
+          tctx.putImageData(imageData, 0, 0);
+          resolve(tempCanvas.toDataURL("image/jpeg", 0.85));
+        };
+        img.src = base64;
+      });
+    }
+
+    document.getElementById("btnPublier").addEventListener("click", async () => {
+      const nom = document.getElementById("nomArticle").value.trim();
+      const categorie = document.getElementById("categorie").value;
+      const desc = document.getElementById("description").value.trim();
+      const prix = parseInt(document.getElementById("prix").value);
+      const fichier = document.getElementById("photo").files[0];
+      
+      if (!nom || !prix || !fichier || !categorie) {
+        afficherMessage("Nom, catégorie, prix et photo sont obligatoires", false);
+        return;
+      }
+      
+      const btn = document.getElementById("btnPublier");
+      btn.disabled = true;
+      btn.textContent = "✨ Embellissement en cours...";
+      try {
+        await connecterAnonymement();
+        const base64 = await photoEnBase64(fichier);
+        const photoAmelioree = await embellirPhoto(base64);
+        await addDoc(collection(db, "articles"), {
+          vendeurId, vendeurNom, vendeurWhatsapp,
+          uid: auth.currentUser ? auth.currentUser.uid : null,
+          nom, description: desc, prix, categorie,
+          photo: photoAmelioree,
+          dateAjout: new Date().toISOString()
+        });
+        afficherMessage("✅ Article publié avec photo embellie !");
+        document.getElementById("nomArticle").value = "";
+        document.getElementById("categorie").value = "";
+        document.getElementById("description").value = "";
+        document.getElementById("prix").value = "";
+        document.getElementById("photo").value = "";
+        chargerMesArticles();
+      } catch (e) {
+        afficherMessage("Erreur: " + e.message, false);
+      }
+      btn.disabled = false;
+      btn.textContent = "📸 Publier l'article";
+    });
+
+    async function chargerMesArticles() {
+      const container = document.getElementById("mesArticles");
+      container.innerHTML = "Chargement...";
+      try {
+        const q = query(collection(db, "articles"), where("vendeurId", "==", vendeurId));
+        const snap = await getDocs(q);
+        if (snap.empty) {
+          container.innerHTML = "<p style='color:#999;'>Aucun article publié pour l'instant.</p>";
+          return;
+        }
+        container.innerHTML = "";
+        snap.forEach(d => {
+          const a = d.data();
+          const item = document.createElement("div");
+          item.className = "article-item";
+          item.innerHTML = `
+            <img src="${a.photo}" alt="">
+            <div class="details">
+              <div class="nom">${a.nom}</div>
+              <div class="prix">${a.prix.toLocaleString()} FCFA</div>
+              <button class="btn-edit" data-id="${d.id}" data-prix="${a.prix}">✏️ Modifier le prix</button>
+              <button class="btn-danger" data-del="${d.id}">🗑️ Supprimer</button>
+            </div>
+          `;
+          container.appendChild(item);
+        });
+
+        container.querySelectorAll(".btn-edit").forEach(btn => {
+          btn.addEventListener("click", async () => {
+            const id = btn.dataset.id;
+            const ancienPrix = btn.dataset.prix;
+            const nouveau = prompt("Nouveau prix en FCFA :", ancienPrix);
+            if (!nouveau) return;
+            const n = parseInt(nouveau);
+            if (!n || n <= 0) { afficherMessage("Prix invalide", false); return; }
+            try {
+              await updateDoc(doc(db, "articles", id), { prix: n });
+              afficherMessage("✅ Prix modifié !");
+              chargerMesArticles();
+            } catch (e) { afficherMessage("Erreur: " + e.message, false); }
+          });
+        });
+
+        container.querySelectorAll(".btn-danger").forEach(btn => {
+          btn.addEventListener("click", async () => {
+            const id = btn.dataset.del;
+            if (!confirm("Supprimer cet article ?")) return;
+            try {
+              await deleteDoc(doc(db, "articles", id));
+              afficherMessage("🗑️ Article supprimé");
+              chargerMesArticles();
+            } catch (e) { afficherMessage("Erreur: " + e.message, false); }
+          });
+        });
+      } catch (e) {
+        container.innerHTML = "Erreur: " + e.message;
+      }
+    }
+
+    document.getElementById("btnSupprimerBoutique").addEventListener("click", async () => {
+      if (!confirm("⚠️ Voulez-vous vraiment supprimer votre boutique et TOUS vos articles ?")) return;
+      if (!confirm("Dernière confirmation : supprimer définitivement ?")) return;
+      try {
+        const q = query(collection(db, "articles"), where("vendeurId", "==", vendeurId));
+        const snap = await getDocs(q);
+        for (const d of snap.docs) {
+          await deleteDoc(doc(db, "articles", d.id));
+        }
+        await deleteDoc(doc(db, "vendeurs", vendeurId));
+        localStorage.removeItem("vendeurId");
+        localStorage.removeItem("vendeurNom");
+        localStorage.removeItem("vendeurWhatsapp");
+        afficherMessage("🗑️ Boutique supprimée. Retour à l'accueil...");
+        setTimeout(() => { location.href = "index.html"; }, 1500);
+      } catch (e) {
+        afficherMessage("Erreur: " + e.message, false);
+      }
+    });
+
+    afficherBoutique();
+  </script>
+</body>
+</html> 

@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MarchéCI - Détails</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: Arial, sans-serif; }
+    body { background: #f5f5f5; padding-bottom: 40px; }
+    .header {
+      background: #f68b1e; color: white; padding: 14px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .header h1 { font-size: 18px; }
+    .header a { color: white; text-decoration: none; font-size: 14px; }
+    .photo { width: 100%; max-height: 400px; object-fit: cover; background: #eee; display: block; }
+    .container { padding: 16px; }
+    .card {
+      background: white; border-radius: 8px; padding: 16px;
+      margin-bottom: 12px; box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+    }
+    .nom { font-size: 22px; font-weight: bold; color: #222; }
+    .prix { color: #f68b1e; font-weight: bold; font-size: 28px; margin: 8px 0; }
+    .description { color: #555; font-size: 14px; line-height: 1.5; margin-top: 8px; }
+    .vendeur-box {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px; background: #f8f8f8; border-radius: 6px;
+      margin-top: 12px; text-decoration: none; color: inherit;
+    }
+    .vendeur-box .nom-v { font-weight: 600; color: #222; }
+    .vendeur-box .ville { font-size: 13px; color: #666; }
+    .btn-wa {
+      background: #25D366; color: white; border: none;
+      padding: 14px; width: 100%; border-radius: 6px;
+      font-size: 15px; font-weight: 600; text-decoration: none;
+      display: block; text-align: center; margin-top: 8px;
+    }
+    .btn-panier {
+      background: #f68b1e; color: white; border: none;
+      padding: 14px; width: 100%; border-radius: 6px;
+      font-size: 15px; font-weight: 600; cursor: pointer;
+      margin-top: 8px;
+    }
+    .empty { text-align: center; padding: 40px 20px; color: #999; }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <h1>📱 Détails</h1>
+    <a href="index.html">← Accueil</a>
+  </div>
+
+  <div id="contenu">
+    <div class="empty">Chargement...</div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-app.js";
+    import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCzPpxaZv4ZcTMT4LAwKtaNXauWyYhzo-I",
+      authDomain: "marcheci.firebaseapp.com",
+      projectId: "marcheci",
+      storageBucket: "marcheci.firebasestorage.app",
+      messagingSenderId: "277640490810",
+      appId: "1:277640490810:web:6a0a7742330011c82faa03"
+    };
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    const params = new URLSearchParams(window.location.search);
+    const articleId = params.get("id");
+
+    async function chargerDetail() {
+      const contenu = document.getElementById("contenu");
+      if (!articleId) {
+        contenu.innerHTML = `<div class="empty">Article introuvable.</div>`;
+        return;
+      }
+      try {
+        const ref = doc(db, "articles", articleId);
+        const snap = await getDoc(ref);
+        if (!snap.exists()) {
+          contenu.innerHTML = `<div class="empty">Cet article n'existe plus.</div>`;
+          return;
+        }
+        const art = snap.data();
+        const wa = (art.vendeurWhatsapp || "").replace(/\D/g, "");
+        const msgWA = encodeURIComponent(`Bonjour ${art.vendeurNom || ""}, je suis intéressé(e) par "${art.nom}" à ${art.prix} FCFA sur MarchéCI.`);
+
+        contenu.innerHTML = `
+          <img class="photo" src="${art.photo}" alt="${art.nom}">
+          <div class="container">
+            <div class="card">
+              <div class="nom">${art.nom}</div>
+              <div class="prix">${(art.prix || 0).toLocaleString()} FCFA</div>
+              ${art.description ? `<div class="description">${art.description}</div>` : ""}
+            </div>
+
+            <div class="card">
+              <p style="font-size:13px;color:#666;margin-bottom:8px;">Vendeur</p>
+              <a class="vendeur-box" href="boutique.html?id=${art.vendeurId}">
+                <div>
+                  <div class="nom-v">🏪 ${art.vendeurNom || "Vendeur"}</div>
+                  <div class="ville">Voir la boutique →</div>
+                </div>
+              </a>
+            </div>
+
+            <a class="btn-wa" href="https://wa.me/${wa}?text=${msgWA}" target="_blank">
+              💬 Négocier sur WhatsApp
+            </a>
+            <button class="btn-panier" id="btnAjouterPanier">
+              🛒 Ajouter au panier
+            </button>
+          </div>
+        `;
+
+        document.getElementById("btnAjouterPanier").addEventListener("click", () => {
+          let panier = JSON.parse(localStorage.getItem("panier") || "[]");
+          const existant = panier.find(p => p.id === articleId);
+          if (existant) {
+            existant.quantite += 1;
+          } else {
+            panier.push({
+              id: articleId,
+              nom: art.nom,
+              prix: art.prix,
+              vendeurId: art.vendeurId,
+              vendeurNom: art.vendeurNom,
+              whatsapp: art.vendeurWhatsapp,
+              quantite: 1
+            });
+          }
+          localStorage.setItem("panier", JSON.stringify(panier));
+          alert(`✅ "${art.nom}" ajouté au panier`);
+        });
+      } catch (e) {
+        contenu.innerHTML = `<div class="empty">Erreur : ${e.message}</div>`;
+      }
+    }
+
+    chargerDetail();
+  </script>
+</body>
+</html>

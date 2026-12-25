@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MarchéCI - Boutique</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: Arial, sans-serif; }
+    body { background: #f5f5f5; padding-bottom: 40px; }
+    .header {
+      background: #f68b1e; color: white; padding: 14px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .header h1 { font-size: 18px; }
+    .header a { color: white; text-decoration: none; font-size: 14px; }
+    .boutique-info {
+      background: white; padding: 16px; margin-bottom: 12px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+    }
+    .boutique-info .nom { font-size: 22px; font-weight: bold; color: #222; }
+    .boutique-info .ville { color: #666; font-size: 14px; margin: 6px 0; }
+    .boutique-info .stats { color: #f68b1e; font-weight: 600; font-size: 14px; margin-top: 8px; }
+    .btn-contacter {
+      display: block; background: #25D366; color: white;
+      padding: 12px; text-align: center; text-decoration: none;
+      border-radius: 6px; font-weight: 600; margin-top: 10px;
+    }
+    .grid {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 8px; padding: 8px;
+    }
+    .card {
+      background: white; border-radius: 8px; overflow: hidden;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+    }
+    .card img { width: 100%; height: 150px; object-fit: cover; background: #eee; }
+    .info { padding: 8px; }
+    .nom-art { font-size: 14px; font-weight: 600; color: #222; }
+    .prix { color: #f68b1e; font-weight: bold; font-size: 16px; margin: 4px 0; }
+    .btn-wa {
+      background: #25D366; color: white; border: none;
+      padding: 6px; width: 100%; border-radius: 4px;
+      font-size: 12px; text-decoration: none;
+      display: block; text-align: center;
+    }
+    .empty { text-align: center; padding: 40px 20px; color: #999; grid-column: 1/-1; }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <h1>🏪 Boutique</h1>
+    <a href="index.html">← Accueil</a>
+  </div>
+
+  <div id="info-boutique" class="boutique-info">
+    <p>Chargement de la boutique...</p>
+  </div>
+
+  <div id="articles-boutique" class="grid"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-app.js";
+    import { getFirestore, collection, getDocs, query, where, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCzPpxaZv4ZcTMT4LAwKtaNXauWyYhzo-I",
+      authDomain: "marcheci.firebaseapp.com",
+      projectId: "marcheci",
+      storageBucket: "marcheci.firebasestorage.app",
+      messagingSenderId: "277640490810",
+      appId: "1:277640490810:web:6a0a7742330011c82faa03"
+    };
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    const params = new URLSearchParams(window.location.search);
+    const vendeurId = params.get("id");
+
+    async function chargerBoutique() {
+      const info = document.getElementById("info-boutique");
+      const articles = document.getElementById("articles-boutique");
+
+      if (!vendeurId) {
+        info.innerHTML = "<p style='color:#dc3545;'>Erreur : boutique introuvable.</p>";
+        return;
+      }
+
+      try {
+        // Récupérer les infos du vendeur
+        const vRef = doc(db, "vendeurs", vendeurId);
+        const vSnap = await getDoc(vRef);
+        if (!vSnap.exists()) {
+          info.innerHTML = "<p style='color:#dc3545;'>Boutique introuvable.</p>";
+          return;
+        }
+        const v = vSnap.data();
+        const waClean = (v.whatsapp || "").replace(/\D/g, "");
+
+        // Récupérer les articles du vendeur
+        const q = query(collection(db, "articles"), where("vendeurId", "==", vendeurId));
+        const snap = await getDocs(q);
+        const liste = [];
+        snap.forEach(d => liste.push({ id: d.id, ...d.data() }));
+
+        info.innerHTML = `
+          <div class="nom">🏪 ${v.nom || "Boutique"}</div>
+          <div class="ville">📍 ${v.ville || "Côte d'Ivoire"}</div>
+          <div class="stats">📦 ${liste.length} article${liste.length > 1 ? "s" : ""}</div>
+          <a class="btn-contacter" href="https://wa.me/${waClean}?text=${encodeURIComponent("Bonjour " + (v.nom || "") + ", je vous contacte depuis MarchéCI.")}" target="_blank">
+            💬 Contacter sur WhatsApp
+          </a>
+        `;
+
+        if (liste.length === 0) {
+          articles.innerHTML = `<div class="empty">Cette boutique n'a publié aucun article pour l'instant.</div>`;
+          return;
+        }
+
+        articles.innerHTML = "";
+        liste.forEach(art => {
+          const wa = (art.vendeurWhatsapp || "").replace(/\D/g, "");
+          const msgWA = encodeURIComponent(`Bonjour ${art.vendeurNom || ""}, je suis intéressé(e) par "${art.nom}" à ${art.prix} FCFA sur MarchéCI.`);
+          articles.innerHTML += `
+            <div class="card">
+              <img src="${art.photo}" alt="${art.nom}" onerror="this.src='https://via.placeholder.com/300?text=Photo'">
+              <div class="info">
+                <div class="nom-art">${art.nom}</div>
+                <div class="prix">${(art.prix || 0).toLocaleString()} FCFA</div>
+                <a class="btn-wa" href="https://wa.me/${wa}?text=${msgWA}" target="_blank">
+                  💬 WhatsApp
+                </a>
+              </div>
+            </div>
+          `;
+        });
+      } catch (e) {
+        info.innerHTML = `<p style='color:#dc3545;'>Erreur : ${e.message}</p>`;
+      }
+    }
+
+    chargerBoutique();
+  </script>
+</body>
+</html>
