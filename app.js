@@ -1,4 +1,4 @@
-         // ===== CONFIGURATION FIREBASE =====
+// ===== CONFIGURATION FIREBASE =====
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-app.js";
 import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore.js";
 
@@ -190,13 +190,15 @@ window.voirPanier = function() {
     }, i * 700);
   });
 
+  // Message plus clair pour vider le panier
   setTimeout(() => {
-    if (confirm("✅ WhatsApp ouvert ! Voulez-vous vider le panier maintenant ?\n\n(Si WhatsApp ne s'est pas ouvert, appuyez sur ANNULER)")) {
+    const msgConfirm = "Avez-vous bien envoyé le message sur WhatsApp ?\n\nAppuyez sur OK pour vider le panier.\nAppuyez sur ANNULER pour le garder.";
+    if (confirm(msgConfirm)) {
       localStorage.removeItem("panier");
       mettreAJourBadge();
       alert("🛒 Panier vidé !");
     }
-  }, vendeurs.length * 800 + 800);
+  }, vendeurs.length * 900 + 1200);
 };
 
 // ===== INITIALISATION =====
